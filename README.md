@@ -76,6 +76,13 @@ The names are those of the R package.
 
 See `?seqGetData` for the names of the variables.
 
+Two tutorials, as Jupyter notebooks with their results:
+
+- [demo/tutorial.ipynb](demo/tutorial.ipynb): reading data, allele frequencies, and
+  principal component analysis
+- [demo/tutorial_parallel.ipynb](demo/tutorial_parallel.ipynb): the same with several
+  processes
+
 Some details differ from R:
 
 - A missing genotype or dosage is `0xFF` in an array of `UInt8`.
