@@ -1,4 +1,0 @@
-using Documenter, JSeqArray
-
-makedocs()
-
