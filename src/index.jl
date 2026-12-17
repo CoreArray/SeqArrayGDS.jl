@@ -137,3 +137,73 @@ function _each_chrom(fun, x::ChromIndex, variant::Indices)
     end
     return nothing
 end
+
+# The variants of the k-th run
+_run(x::ChromIndex, k::Int) = (k == 1 ? 1 : x.stop[k-1] + 1):x.stop[k]
+
+# ---------------------------------------------------------------------------
+# Positions
+# ---------------------------------------------------------------------------
+
+# The positions are read in chunks of this number of variants
+const POS_CHUNK = 65536
+
+"""
+The smallest and the largest position in each chunk of variants, so that chunks without
+the wanted positions are not read again. The positions of the last chunk are kept.
+"""
+mutable struct PositionIndex
+    node::AbstractGDSObj
+    low::Vector{Int32}                  # low > high: not known yet
+    high::Vector{Int32}
+    chunk::Int                          # the chunk in `position`, 0 for none
+    position::Vector{Int32}
+end
+
+function position_index(f::SeqVarGDSFile)
+    if f.position === nothing
+        n = cld(f.nvariant, POS_CHUNK)
+        f.position = PositionIndex(_node(f, "position", f.nvariant), fill(typemax(Int32), n),
+                                   fill(typemin(Int32), n), 0, Int32[])
+    end
+    return f.position::PositionIndex
+end
+
+# The positions of the variants (c-1)*POS_CHUNK+1, ...
+function _position_chunk(x::PositionIndex, c::Int)
+    if x.chunk != c
+        start = (c - 1) * POS_CHUNK + 1
+        x.chunk = 0                                         # if reading fails
+        x.position = read_gdsn(x.node, [start], [min(POS_CHUNK, x.node.dim[1] - start + 1)])
+        x.chunk = c
+        x.low[c], x.high[c] = extrema(x.position)
+    end
+    return x.position
+end
+
+"""
+Call `fun(i, position)` for each of the variants whose position is in one of the ranges
+`from[k]:to[k]`, which are in ascending order and do not overlap.
+"""
+function each_position(fun, x::PositionIndex, variant::Indices, from::Vector{Int32}, to::Vector{Int32})
+    k = 1
+    while k <= length(variant)
+        c = cld(variant[k], POS_CHUNK)
+        stop = searchsortedlast(variant, c * POS_CHUNK)
+        x.low[c] > x.high[c] && _position_chunk(x, c)
+        r = searchsortedfirst(to, x.low[c])
+        r <= length(to) && from[r] <= x.high[c] &&
+            _in_ranges(fun, _position_chunk(x, c), (c - 1) * POS_CHUNK, view(variant, k:stop), from, to)
+        k = stop + 1
+    end
+    return nothing
+end
+
+function _in_ranges(fun, position::Vector{Int32}, offset::Int, variant, from, to)
+    for i in variant
+        p = position[i-offset]
+        r = searchsortedfirst(to, p)
+        r <= length(to) && from[r] <= p && fun(i, p)
+    end
+    return nothing
+end

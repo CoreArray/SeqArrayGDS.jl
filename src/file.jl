@@ -23,6 +23,7 @@ mutable struct SeqVarGDSFile
     filters::Vector{Selection}          # a stack, the last one is used
     index::Dict{String,Any}             # LengthIndex by path, once they are needed
     chrom::Any                          # ChromIndex, once it is needed
+    position::Any                       # PositionIndex, once it is needed
 end
 
 # ---------------------------------------------------------------------------
@@ -87,7 +88,7 @@ function _seq_file(gds::GDSFile)
         ploidy = dim[1]
     end
     return SeqVarGDSFile(gds, ploidy, nsample, nvariant,
-        [Selection(1:nsample, 1:nvariant)], Dict{String,Any}(), nothing)
+        [Selection(1:nsample, 1:nvariant)], Dict{String,Any}(), nothing, nothing)
 end
 
 """
@@ -97,7 +98,7 @@ Close a SeqArray GDS file. Closing a file twice is not an error.
 """
 function seqClose(f::SeqVarGDSFile)
     empty!(f.index)
-    f.chrom = nothing
+    f.chrom = f.position = nothing
     close_gds(f.gds)
     return nothing
 end

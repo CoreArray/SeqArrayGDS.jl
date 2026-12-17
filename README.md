@@ -69,6 +69,7 @@ The names are those of the R package.
 | `seqOpen`, `seqClose` | open and close a file |
 | `seqSummary` | the numbers of samples and variants, and the names of annotations |
 | `seqSetFilter`, `seqResetFilter`, `seqGetFilter` | select samples and variants |
+| `seqSetFilterChrom`, `seqSetFilterPos`, `seqSetFilterAnnotID` | select variants by chromosomes, positions and alleles, or IDs |
 | `seqFilterPush`, `seqFilterPop` | save and restore the filter |
 | `seqGetData` | read a variable for the selected samples and variants |
 | `seqBlockApply`, `seqApply` | apply a function to blocks of variants, or to each variant |

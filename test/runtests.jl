@@ -42,6 +42,7 @@ end
     include("test_file.jl")
     include("test_filter.jl")
     include("test_getdata.jl")
+    include("test_filter_variant.jl")
     include("test_apply.jl")
     include("test_parallel.jl")
 end

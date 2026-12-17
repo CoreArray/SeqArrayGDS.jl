@@ -24,6 +24,14 @@ seqFilterPush
 seqFilterPop
 ```
 
+### Chromosomes, positions and IDs
+
+```@docs
+seqSetFilterChrom
+seqSetFilterPos
+seqSetFilterAnnotID
+```
+
 ## Reading data
 
 ```@docs

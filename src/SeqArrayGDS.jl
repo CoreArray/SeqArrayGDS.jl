@@ -19,6 +19,7 @@ import CoreArrayGDS: index_gdsn, ls_gdsn, root_gdsn, exist_gdsn
 export SeqVarGDSFile, SeqVarDataList,
     seqOpen, seqClose, seqExampleFileName, seqSummary,
     seqSetFilter, seqResetFilter, seqGetFilter, seqFilterPush, seqFilterPop,
+    seqSetFilterChrom, seqSetFilterPos, seqSetFilterAnnotID,
     seqGetData, seqApply, seqBlockApply, seqParallel
 
 include("file.jl")
@@ -26,6 +27,7 @@ include("filter.jl")
 include("index.jl")
 include("getdata.jl")
 include("genotype.jl")
+include("filter_variant.jl")
 include("apply.jl")
 include("parallel.jl")
 
