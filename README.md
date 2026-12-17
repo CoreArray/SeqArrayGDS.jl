@@ -1,154 +1,106 @@
-JSeqArray: data manipulation of whole-genome sequencing variants with SeqArray files in Julia
-===
+# SeqArrayGDS.jl
 
-![GPLv3](http://www.gnu.org/graphics/gplv3-88x31.png)
-[GNU General Public License, GPLv3](http://www.gnu.org/copyleft/gpl.html)
+Data manipulation of whole-genome sequencing variants with **SeqArray GDS files**, the
+format of the R/Bioconductor package
+[SeqArray](http://bioconductor.org/packages/SeqArray), in pure Julia.
 
-[![Build Status](https://travis-ci.org/CoreArray/JSeqArray.jl.png)](https://travis-ci.org/CoreArray/JSeqArray.jl)
+Genotypes and annotations of thousands of individuals are stored in an array-oriented
+and compressed manner, and read by blocks, so that the data can be much larger than the
+memory. The files are read by
+[CoreArrayGDS.jl](https://github.com/CoreArray/CoreArrayGDS.jl); neither R nor a C++
+compiler is needed.
 
-pre-release version: v0.1.0
+v0.2, renamed from `JSeqArray` in Dec 2026 (v0.1 was `JSeqArray`, with a C++ library, for
+Julia 0.5). This version reads SeqArray files. Use the R package to create one, e.g. from
+a VCF file with `seqVCF2GDS()`.
 
+## Install
 
-## Features
-
-Data management of whole-genome sequence variant calls with thousands of individuals: genotypic data (e.g., SNVs, indels and structural variation calls) and annotations in SeqArray files are stored in an array-oriented and compressed manner, with efficient data access using the Julia programming language.
-
-The SeqArray format is built on top of Genomic Data Structure (GDS) data format, and defines required data structure. GDS is a flexible and portable data container with hierarchical structure to store multiple scalable array-oriented data sets. It is suited for large-scale datasets, especially for data which are much larger than the available random-access memory. It also offers the efficient operations specifically designed for integers of less than 8 bits, since a diploid genotype usually occupies fewer bits than a byte. Data compression and decompression are available with relatively efficient random access.
-
-
-## Installation
-
-* Development version from Github, requiring `julia >= v0.5`
-* require [jugds](https://github.com/CoreArray/jugds.jl)
+It requires Julia >= 1.10. Both packages are not registered yet:
 
 ```julia
-Pkg.status()
-# install package dependencies
-Pkg.clone("https://github.com/CoreArray/jugds.jl.git")
-Pkg.build("jugds")
-
-Pkg.clone("https://github.com/CoreArray/JSeqArray.jl.git")
-Pkg.build("JSeqArray")
+import Pkg
+Pkg.add(url="https://github.com/CoreArray/CoreArrayGDS.jl.git")
+Pkg.add(url="https://github.com/CoreArray/SeqArrayGDS.jl.git")
 ```
 
-
-## Package Maintainer
-
-Dr. Xiuwen Zheng ([zhengxwen@gmail.com](zhengxwen@gmail.com))
-
-
-## Documentation
-
-JSeqArray.jl documentation: [docs/index.md](docs/index.md)
-
-
-## Citation
-
-#### Original paper (implemented in an [R/Bioconductor](http://bioconductor.org/packages/SeqArray) package):
-
-[SeqArray](http://bioconductor.org/packages/SeqArray)
-
-Zheng X, Gogarten S, Lawrence M, Stilp A, Conomos M, Weir BS, Laurie C, Levine D (2017). SeqArray -- A storage-efficient high-performance data format for WGS variant calls. *Bioinformatics*. [DOI: 10.1093/bioinformatics/btx145](http://dx.doi.org/10.1093/bioinformatics/btx145).
-
-#### Python package
-
-[PySeqArray](https://github.com/CoreArray/PySeqArray)
-
-
-
-## SeqArray File Download
-
-* [1000 Genomes Project](http://bochet.gcc.biostat.washington.edu/seqarray/1000genomes)
-
-
-## Examples
+## Usage
 
 ```julia
-using JSeqArray
+using SeqArrayGDS
 
-fn = seqExample(:kg)
-f = seqOpen(fn)
-```
-```
-SeqArray File: JSeqArray/demo/data/1KG_phase1_release_v3_chr22.gds (1.1M)
-+    [  ] *
-|--+ description   [  ] *
-|--+ sample.id   { Str8 1092 LZMA_ra(10.5%), 914B } *
-|--+ variant.id   { Int32 19773 LZMA_ra(8.39%), 6.6K } *
-|--+ position   { Int32 19773 LZMA_ra(52.0%), 41.1K } *
-|--+ chromosome   { Str8 19773 LZMA_ra(0.28%), 166B } *
-|--+ allele   { Str8 19773 LZMA_ra(22.7%), 111.9K } *
-|--+ genotype   [  ] *
-|  |--+ data   { Bit2 2x1092x19773 LZMA_ra(8.17%), 882.5K } *
-|  |--+ extra.index   { Int32 3x0 LZMA_ra, 19B } *
-|  \--+ extra   { Int16 0 LZMA_ra, 19B }
-|--+ phase   [  ]
-|  |--+ data   { Bit1 1092x19773 LZMA_ra(0.02%), 550B } *
-|  |--+ extra.index   { Int32 3x0 LZMA_ra, 19B } *
-|  \--+ extra   { Bit1 0 LZMA_ra, 19B }
-|--+ annotation   [  ]
-|  |--+ id   { Str8 19773 LZMA_ra(35.2%), 77.0K } *
-|  |--+ qual   { Float32 19773 LZMA_ra(3.62%), 2.9K } *
-|  |--+ filter   { Int32,factor 19773 LZMA_ra(0.21%), 170B } *
-|  |--+ info   [  ]
-|  \--+ format   [  ]
-\--+ sample.annotation   [  ]
-   |--+ Family.ID   { Str8 1092 LZMA_ra(15.3%), 1.1K }
-   |--+ Population   { Str8 1092 LZMA_ra(5.08%), 222B }
-   |--+ Gender   { Str8 1092 LZMA_ra(5.85%), 386B }
-   \--+ Ancestry   { Str8 1092 LZMA_ra(2.43%), 233B }
-```
+f = seqOpen(seqExampleFileName("KG_Phase1"))    # chromosome 22 of 1092 samples
+f                                               # print the contents of the file
 
-```julia
-# get genotype data (ploidy × sample × variant), 0xFF is missing value
-seqGetData(f, "genotype")
+# select samples and variants, by IDs or by indices
+seqSetFilter(f; sample_id=["HG00096", "HG00097"], variant_sel=1:1000)
+seqGetData(f, "position")
+seqGetData(f, "genotype")     # ploidy × sample × variant, 0xFF is missing
+seqGetData(f, "#dosage")      # the number of reference alleles, sample × variant
+seqResetFilter(f)
+
+# the frequency of the reference allele, by blocks of variants
+af = seqBlockApply(f, "#dosage"; as_is="unlist") do x
+    map(eachcol(x)) do g
+        ok = g .!= 0xff
+        sum(g[ok]) / 2count(ok)
+    end
+end
 
 seqClose(f)
 ```
-```
-2×1092×19773 Array{UInt8,3}:
-[:, :, 1] =
- 0x00  0x01  0x01  0x00  0x01  …  0x00  0x00  0x00  0x00  0x00
- 0x00  0x00  0x00  0x01  0x00     0x01  0x01  0x01  0x01  0x01
-[:, :, 2] =
- 0x00  0x00  0x00  0x00  0x00  …  0x00  0x00  0x00  0x00  0x00
- 0x00  0x01  0x01  0x00  0x01     0x00  0x00  0x00  0x00  0x00
-[:, :, 3] =
- 0x00  0x00  0x00  0x00  0x00  …  0x00  0x00  0x00  0x00  0x00
- 0x00  0x00  0x00  0x00  0x00     0x00  0x00  0x00  0x00  0x00
-...
-[:, :, 19771] =
- 0x00  0x00  0x00  0x00  0x00  …  0x00  0x00  0x00  0x00  0x00
- 0x00  0x00  0x00  0x00  0x00     0x01  0x00  0x00  0x00  0x00
-[:, :, 19772] =
- 0x00  0x01  0x01  0x00  0x01  …  0x01  0x01  0x00  0x01  0x00
- 0x01  0x00  0x00  0x00  0x00     0x01  0x01  0x00  0x00  0x00
-[:, :, 19773] =
- 0x00  0x00  0x00  0x00  0x00  …  0x00  0x00  0x00  0x00  0x01
- 0x00  0x00  0x00  0x00  0x00     0x00  0x00  0x00  0x01  0x00
+
+The same in several processes, each with a part of the variants:
+
+```julia
+using Distributed
+addprocs(4)
+af = seqParallel(f) do f
+    seqBlockApply(x -> [sum(g) / 2length(g) for g in eachcol(x)], f, "#dosage"; as_is="unlist")
+end
 ```
 
+## Functions
 
-### Key Functions
+The names are those of the R package.
 
-| Function     | Description |
-|:-------------|:-------------------------------------------|
-| seqFilterSet | Define a data subset of samples or variants. [»](https://github.com/CoreArray/JSeqArray.jl/blob/master/docs/index.md#JSeqArray.seqFilterSet-Tuple{JSeqArray.TypeSeqFile}) |
-| seqGetData   | Get data from a SeqArray file with a defined filter. [»](https://github.com/CoreArray/JSeqArray.jl/blob/master/docs/index.md#JSeqArray.seqGetData-Tuple{JSeqArray.TypeSeqFile,String}) |
-| seqApply     | Apply a user-defined function over array margins. [»](https://github.com/CoreArray/JSeqArray.jl/blob/master/docs/index.md#JSeqArray.seqApply-Tuple{Function,JSeqArray.TypeSeqFile,Union{Array{String,1},String},Vararg{Any,N}}) |
-| seqParallel  | Apply functions in parallel. [»](https://github.com/CoreArray/JSeqArray.jl/blob/master/docs/index.md#JSeqArray.seqParallel-Tuple{Function,JSeqArray.TypeSeqFile,Vararg{Any,N}}) |
-| ...  | [»](https://github.com/CoreArray/JSeqArray.jl/blob/master/docs/index.md) |
+| Function | |
+|:--|:--|
+| `seqOpen`, `seqClose` | open and close a file |
+| `seqSummary` | the numbers of samples and variants, and the names of annotations |
+| `seqSetFilter`, `seqResetFilter`, `seqGetFilter` | select samples and variants |
+| `seqFilterPush`, `seqFilterPop` | save and restore the filter |
+| `seqGetData` | read a variable for the selected samples and variants |
+| `seqBlockApply`, `seqApply` | apply a function to blocks of variants, or to each variant |
+| `seqParallel` | use several processes |
 
+See `?seqGetData` for the names of the variables.
 
-### More Examples
+Some details differ from R:
 
-Julia tutorial with SeqArray files: [demo/tutorial.ipynb](demo/tutorial.ipynb)
+- A missing genotype or dosage is `0xFF` in an array of `UInt8`.
+- Variables derived from others can begin with `#` instead of `$`, e.g. `"#dosage"`, as
+  `$` has a meaning in the strings of Julia.
+- With several variables, `seqApply` and `seqBlockApply` call `fun(x1, x2, ...)` instead of
+  giving the function a list.
 
-Julia tutorial with SeqArray files and parallel programming: [demo/tutorial_parallel.ipynb](demo/tutorial_parallel.ipynb)
+## Tests
 
-JSeqArray.jl documentation: [docs/index.md](docs/index.md)
+The results are compared with reference values made by SeqArray 1.55.1, which are the
+same as those of the Python package
+[pyseqarray](https://github.com/CoreArray/pyseqarray).
 
+## Citation
 
-### Other Resources
+Zheng X, Gogarten S, Lawrence M, Stilp A, Conomos M, Weir BS, Laurie C, Levine D (2017).
+SeqArray -- A storage-efficient high-performance data format for WGS variant calls.
+*Bioinformatics*. [DOI: 10.1093/bioinformatics/btx145](http://dx.doi.org/10.1093/bioinformatics/btx145).
 
-Learn X in Y minutes (where X=Julia): [http://learnxinyminutes.com/docs/julia/](http://learnxinyminutes.com/docs/julia/)
+## Use of AI
+
+The Julia code was written after the author's SeqArray package with the help of an AI
+model (Claude Opus). The tests compare it with SeqArray.
+
+## License
+
+GNU General Public License, version 3: see [`LICENSE`](LICENSE).

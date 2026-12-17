@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
+
+jobs:
+  test:
+    name: Julia ${{ matrix.version }} - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version:
+          - '1.10'   # LTS (minimum supported)
+          - '1'      # latest stable
+        os:
+          - ubuntu-latest
+        include:
+          - version: '1'
+            os: macOS-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: ${{ matrix.version }}
+      - uses: julia-actions/cache@v2
+      # not needed any more once CoreArrayGDS is in the General registry
+      - name: Install CoreArrayGDS
+        run: julia --project -e 'import Pkg; Pkg.add(url="https://github.com/CoreArray/CoreArrayGDS.jl")'
+      - uses: julia-actions/julia-buildpkg@v1
+      - uses: julia-actions/julia-runtest@v1
+
+  docs:
+    name: Documentation and its examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v2
+      - name: Install packages
+        run: >
+          julia --project=docs -e 'import Pkg;
+          Pkg.develop(path=".");
+          Pkg.add(url="https://github.com/CoreArray/CoreArrayGDS.jl");
+          Pkg.instantiate()'
+      - run: julia --project=docs docs/make.jl

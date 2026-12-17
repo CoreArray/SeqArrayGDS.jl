@@ -1,0 +1,6 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+SeqArrayGDS = "e00bc800-595e-4b4f-a274-3c643eddfb8d"
+
+[compat]
+Documenter = "1"
