@@ -9,6 +9,10 @@ function _compact(i::Vector{Int})
     return i[end] - i[1] + 1 == length(i) ? (i[1]:i[end]) : i
 end
 
+# A part of the selected variants
+_subset(sel::Selection, part::UnitRange{Int}) =
+    Selection(sel.sample, (v = sel.variant[part]; v isa UnitRange ? v : _compact(v)))
+
 # The indices selected by `sel`, out of `n` samples or variants
 _indices(sel::AbstractVector{Bool}, n::Int, name) = length(sel) == n ? _compact(findall(sel)) :
     throw(DimensionMismatch("The length of `$name` ($(length(sel))) should be $n"))

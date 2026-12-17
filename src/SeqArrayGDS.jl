@@ -8,7 +8,9 @@ SeqArray, e.g. [`seqGetData`](@ref).
 A file is opened by [`seqOpen`](@ref). [`seqSetFilter`](@ref) selects samples and
 variants, [`seqGetData`](@ref) reads the data of the selection, and
 [`seqBlockApply`](@ref) and [`seqApply`](@ref) apply a function to the variants
-without loading all of them into memory. [`seqParallel`](@ref) uses several processes.
+without loading all of them into memory. [`seqAlleleFreq`](@ref) and
+[`seqMissing`](@ref) are statistics of the genotypes. [`seqParallel`](@ref) uses
+several processes.
 """
 module SeqArrayGDS
 
@@ -19,7 +21,8 @@ import CoreArrayGDS: index_gdsn, ls_gdsn, root_gdsn, exist_gdsn
 export SeqVarGDSFile, SeqVarDataList,
     seqOpen, seqClose, seqExampleFileName, seqSummary,
     seqSetFilter, seqResetFilter, seqGetFilter, seqFilterPush, seqFilterPop,
-    seqSetFilterChrom, seqSetFilterPos, seqSetFilterAnnotID,
+    seqSetFilterChrom, seqSetFilterPos, seqSetFilterAnnotID, seqSetFilterCond,
+    seqAlleleFreq, seqAlleleCount, seqMissing, seqGetAF_AC_Missing,
     seqGetData, seqApply, seqBlockApply, seqParallel
 
 include("file.jl")
@@ -28,6 +31,7 @@ include("index.jl")
 include("getdata.jl")
 include("genotype.jl")
 include("filter_variant.jl")
+include("stats.jl")
 include("apply.jl")
 include("parallel.jl")
 

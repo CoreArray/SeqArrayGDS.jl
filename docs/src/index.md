@@ -24,12 +24,13 @@ seqFilterPush
 seqFilterPop
 ```
 
-### Chromosomes, positions and IDs
+### Chromosomes, positions, IDs and frequencies
 
 ```@docs
 seqSetFilterChrom
 seqSetFilterPos
 seqSetFilterAnnotID
+seqSetFilterCond
 ```
 
 ## Reading data
@@ -37,6 +38,15 @@ seqSetFilterAnnotID
 ```@docs
 seqGetData
 SeqVarDataList
+```
+
+## Allele frequencies and missing rates
+
+```@docs
+seqAlleleFreq
+seqAlleleCount
+seqMissing
+seqGetAF_AC_Missing
 ```
 
 ## Applying functions

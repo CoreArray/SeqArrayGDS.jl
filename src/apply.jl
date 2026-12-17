@@ -80,8 +80,7 @@ function _each_block(fun, f::SeqVarGDSFile, bsize::Integer)
     sel = selection(f)
     try
         for start in 1:Int(bsize):length(sel.variant)
-            part = sel.variant[start:min(start + Int(bsize) - 1, length(sel.variant))]
-            block = Selection(sel.sample, part isa UnitRange ? part : _compact(part))
+            block = _subset(sel, start:min(start + Int(bsize) - 1, length(sel.variant)))
             f.filters = [saved; block]
             fun(block, start)
         end
@@ -134,10 +133,9 @@ function seqApply(fun::Function, f::SeqVarGDSFile, name; as_is::AbstractString="
     sel = selection(f)
     res = Any[]
     for start in 1:1024:length(sel.variant)
-        part = sel.variant[start:min(start + 1023, length(sel.variant))]
-        block = Selection(sel.sample, part isa UnitRange ? part : _compact(part))
+        block = _subset(sel, start:min(start + 1023, length(sel.variant)))
         x = [_by_variant(_get_data(f, block, nm, padNA, true)) for nm in names]
-        for (k, i) in enumerate(part)
+        for (k, i) in enumerate(block.variant)
             index = var_index == "none" ? () : (var_index == "relative" ? start + k - 1 : i,)
             r = fun(index..., (y(k) for y in x)...)
             as_is == "none" || push!(res, r)

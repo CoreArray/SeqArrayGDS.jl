@@ -39,12 +39,16 @@ seqGetData(f, "genotype")     # ploidy × sample × variant, 0xFF is missing
 seqGetData(f, "#dosage")      # the number of reference alleles, sample × variant
 seqResetFilter(f)
 
-# the frequency of the reference allele, by blocks of variants
-af = seqBlockApply(f, "#dosage"; as_is="unlist") do x
-    map(eachcol(x)) do g
-        ok = g .!= 0xff
-        sum(g[ok]) / 2count(ok)
-    end
+# variants in a region with a minor allele frequency >= 0.05
+seqSetFilterChrom(f, 22; from_bp=20_000_000, to_bp=30_000_000)
+seqSetFilterCond(f; maf=0.05)
+
+seqAlleleFreq(f)              # the frequency of the reference allele of each variant
+seqMissing(f, false)          # the missing rate of each sample
+
+# any other function, by blocks of variants: the number of heterozygous samples
+seqBlockApply(f, "#dosage"; as_is="unlist") do x
+    [count(==(1), g) for g in eachcol(x)]
 end
 
 seqClose(f)
@@ -55,8 +59,9 @@ The same in several processes, each with a part of the variants:
 ```julia
 using Distributed
 addprocs(4)
-af = seqParallel(f) do f
-    seqBlockApply(x -> [sum(g) / 2length(g) for g in eachcol(x)], f, "#dosage"; as_is="unlist")
+af = seqParallel(seqAlleleFreq, f)
+het = seqParallel(f) do f
+    seqBlockApply(x -> [count(==(1), g) for g in eachcol(x)], f, "#dosage"; as_is="unlist")
 end
 ```
 
@@ -70,8 +75,11 @@ The names are those of the R package.
 | `seqSummary` | the numbers of samples and variants, and the names of annotations |
 | `seqSetFilter`, `seqResetFilter`, `seqGetFilter` | select samples and variants |
 | `seqSetFilterChrom`, `seqSetFilterPos`, `seqSetFilterAnnotID` | select variants by chromosomes, positions and alleles, or IDs |
+| `seqSetFilterCond` | select variants by allele frequencies, allele counts and missing rates |
 | `seqFilterPush`, `seqFilterPop` | save and restore the filter |
 | `seqGetData` | read a variable for the selected samples and variants |
+| `seqAlleleFreq`, `seqAlleleCount`, `seqMissing` | allele frequencies, allele counts and missing rates |
+| `seqGetAF_AC_Missing` | all three, reading the file once |
 | `seqBlockApply`, `seqApply` | apply a function to blocks of variants, or to each variant |
 | `seqParallel` | use several processes |
 
@@ -86,7 +94,9 @@ Two tutorials, as Jupyter notebooks with their results:
 
 Some details differ from R:
 
-- A missing genotype or dosage is `0xFF` in an array of `UInt8`.
+- A missing genotype or dosage is `0xFF` in an array of `UInt8`, and a missing integer such
+  as an allele count is `typemin(Int32)`.
+- Arguments that are `NULL` in R are `nothing`, and `NA` is `missing`.
 - Variables derived from others can begin with `#` instead of `$`, e.g. `"#dosage"`, as
   `$` has a meaning in the strings of Julia.
 - With several variables, `seqApply` and `seqBlockApply` call `fun(x1, x2, ...)` instead of

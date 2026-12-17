@@ -56,15 +56,22 @@ _is_missing(::AltDosage2, nmiss, ploidy) = nmiss == ploidy
 # The number of alleles decoded at a time
 const GENO_CHUNK = 1 << 20
 
+# Call `fun(part, block)` for parts of the selected variants, where `part` has the indices
+# in the selection; `n` is the number of values of a variant
+function _each_part(fun, sel::Selection, n::Int)
+    step = max(1, GENO_CHUNK ÷ max(1, n))
+    for start in 1:step:length(sel.variant)
+        part = start:min(start + step - 1, length(sel.variant))
+        fun(part, _subset(sel, part))
+    end
+    return nothing
+end
+
 """The dosages of a selection, a matrix (sample × variant) of `UInt8`; 0xFF is missing."""
 function read_dosage(f::SeqVarGDSFile, sel::Selection, kind::Dosage)
-    ns, nv = length(sel.sample), length(sel.variant)
-    out = Matrix{UInt8}(undef, ns, nv)
-    step = max(1, GENO_CHUNK ÷ max(1, f.ploidy * ns))
-    for start in 1:step:nv
-        part = start:min(start + step - 1, nv)
-        geno = read_genotype(f, Selection(sel.sample, _compact(collect(sel.variant[part]))))
-        _count_alleles!(view(out, :, part), geno, kind, Val(f.ploidy))
+    out = Matrix{UInt8}(undef, length(sel.sample), length(sel.variant))
+    _each_part(sel, f.ploidy * length(sel.sample)) do part, block
+        _count_alleles!(view(out, :, part), read_genotype(f, block), kind, Val(f.ploidy))
     end
     return out
 end

@@ -14,6 +14,7 @@ using Distributed
             seqSetFilter(f; sample_sel=2:3:1000, variant_sel=5:4:19_000, verbose=false)
             n = seqSummary(f).num_variant_sel
             @test seqParallel(count_alt, f) == count_alt(f)
+            @test seqParallel(seqAlleleFreq, f) == seqAlleleFreq(f)
             index = seqGetData(f, "#variant_index")
             parts = seqParallel(f -> seqGetData(f, "#variant_index"), f; combine="list")
             @test length(parts) == 3 && reduce(vcat, parts) == index
