@@ -163,3 +163,31 @@ end
         seqClose(f)
     end
 end
+
+# fixed in SeqArray 1.55.1, which crashed
+@testset "variable-length INFO fields in two dimensions" begin
+    mktempdir() do dir
+        fn = cp(FILES["small"], joinpath(dir, "x.gds"))
+        chmod(fn, 0o644)
+        nv = 147
+        len = Int32[i % 4 == 0 ? 0 : i % 3 for i in 1:nv]
+        data = reshape(1.5 .* (1:3sum(len)), 3, :)
+        g = open_gds(fn, false)
+        info = index_gdsn(g, "annotation/info")
+        add_gdsn(info, "XY", data; compress="LZMA_RA")
+        put_attr_gdsn(add_gdsn(info, "@XY", len), "R.invisible", nothing)
+        close_gds(g)
+        stop = cumsum(len)
+        part(v) = data[:, stop[v]-len[v]+1:stop[v]]
+        seqOpen(fn) do f
+            for sel in (1:nv, [2, 3, 4, 10, 40, 41, 100])
+                seqSetFilter(f; variant_sel=sel, verbose=false)
+                x = seqGetData(f, "annotation/info/XY")
+                @test x == SeqVarDataList(len[sel], reduce(hcat, part.(sel)))
+                @test seqGetData(f, "annotation/info/XY"; tolist=true) == part.(sel)
+                @test seqGetData(f, "annotation/info/@XY") == len[sel]
+                @test seqApply(identity, f, "annotation/info/XY"; as_is="list") == part.(sel)
+            end
+        end
+    end
+end
