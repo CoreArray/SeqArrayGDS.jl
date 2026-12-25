@@ -134,10 +134,11 @@ end
     end
 end
 
-@testset "chromosomes and the number of layers of many variants" begin
+@testset "chromosomes and the number of layers of many variants: $(top)" for top in (1, 2)
     mktempdir() do dir
         nv = 150_000                                       # more than one part is read
-        layers = [i % 700 == 0 ? 2 : i % 991 == 0 ? 0 : 1 for i in 1:nv]
+        # up to two layers, or 0 and 1 only, kept in bits
+        layers = [i % 700 == 0 ? top : i % 991 == 0 || i in 2050:2100 ? 0 : 1 for i in 1:nv]
         chrom = [string((i - 1) ÷ 40_000 + 1) for i in 1:nv]
         chrom[100_000:100_010] .= "X"
         n = sum(layers)
@@ -148,13 +149,14 @@ end
             g = [sum(Int(raw[2(stop[v]-layers[v]+k)+p]) << 2k for k in 0:layers[v]-1; init=0) for p in 1:2]
             return [layers[v] == 0 || a == 4^layers[v] - 1 ? 0xff : UInt8(a) for a in g]
         end
-        for sel in (1:nv, 69_000:71_500, [1, 2, 990, 991, 992, 1400, 5000, 70_000, 149_999, nv],
-                    collect(3:7:nv))
+        for sel in (1:nv, 69_000:71_500, [1, 2, 990, 991, 992, 1400, 2049, 2050, 2101, 5000, 70_000, 149_999, nv],
+                    collect(3:7:nv), collect(2000:2:4200))
             seqSetFilter(f; variant_sel=sel, verbose=false)
             @test seqGetData(f, "chromosome") == chrom[sel]
             @test vec(seqGetData(f, "genotype")) == reduce(vcat, expected.(sel))
             @test seqGetData(f, "@genotype") == layers[sel]
         end
+        @test f.index["genotype/@data"].length isa (top == 1 ? BitVector : Vector{UInt8})
         seqResetFilter(f; verbose=false)
         @test seqGetData(f, "#chromosome") ==
             (values=["1", "2", "3", "X", "3", "4"], lengths=[40_000, 40_000, 19_999, 11, 19_990, 30_000])

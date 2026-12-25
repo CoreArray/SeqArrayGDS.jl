@@ -28,12 +28,13 @@ const INDEX_STRIDE = 1024
 
 """
 The number of values of each variant, for variables whose values are stored one variant
-after another, e.g. "annotation/info/@AC" for "annotation/info/AC".
+after another, e.g. "annotation/info/@AC" for "annotation/info/AC". The numbers are kept
+in bits if they are all 0 or 1, as in SeqArray.
 """
-struct LengthIndex{T}
+struct LengthIndex{L<:AbstractVector{<:Integer}}
     max::Int                            # the largest number
     one::Bool                           # all variants have one value: `length` is empty
-    length::Vector{T}
+    length::L
     before::Vector{Int64}               # values before the variants 1, 1+INDEX_STRIDE, ...
 end
 
@@ -47,7 +48,8 @@ function LengthIndex(len::AbstractVector{<:Integer})
         (i - 1) % INDEX_STRIDE == 0 && push!(before, total)
         total += n
     end
-    return LengthIndex(Int(hi), false, hi <= 255 ? UInt8.(len) : Int32.(len), before)
+    stored = hi <= 1 ? BitVector(len .!= 0) : hi <= 255 ? UInt8.(len) : Int32.(len)
+    return LengthIndex(Int(hi), false, stored, before)
 end
 
 """The index stored at `path`, which is read on the first use."""
