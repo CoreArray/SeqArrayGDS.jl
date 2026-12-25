@@ -1,5 +1,8 @@
 # SeqArrayGDS.jl
 
+[![CI](https://github.com/CoreArray/SeqArrayGDS.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/CoreArray/SeqArrayGDS.jl/actions/workflows/CI.yml)
+[![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://CoreArray.github.io/SeqArrayGDS.jl/dev)
+
 Data manipulation of whole-genome sequencing variants with **SeqArray GDS files**, the
 format of the R/Bioconductor package
 [SeqArray](http://bioconductor.org/packages/SeqArray), in pure Julia.
@@ -84,7 +87,8 @@ The names are those of the R package.
 | `seqBlockApply`, `seqApply` | apply a function to blocks of variants, or to each variant |
 | `seqParallel` | use several processes |
 
-See `?seqGetData` for the names of the variables.
+See `?seqGetData` for the names of the variables, and the
+[documentation](https://corearray.github.io/SeqArrayGDS.jl/dev/) for all functions.
 
 Two tutorials, as Jupyter notebooks with their results:
 

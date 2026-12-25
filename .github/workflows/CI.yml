@@ -27,6 +27,8 @@ jobs:
         include:
           - version: '1'
             os: macOS-latest
+          - version: '1'
+            os: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2
@@ -38,22 +40,3 @@ jobs:
         run: julia --project -e 'import Pkg; Pkg.add(url="https://github.com/CoreArray/CoreArrayGDS.jl")'
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
-
-  docs:
-    name: Documentation and its examples
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: julia-actions/setup-julia@v2
-        with:
-          version: '1'
-      - uses: julia-actions/cache@v2
-      # both in one call, since neither is in the General registry yet
-      - name: Install packages
-        run: >
-          julia --project=docs -e 'import Pkg;
-          Pkg.develop([Pkg.PackageSpec(path="."),
-          Pkg.PackageSpec(url="https://github.com/CoreArray/CoreArrayGDS.jl")]);
-          Pkg.instantiate()'
-      - run: julia --project=docs docs/make.jl
