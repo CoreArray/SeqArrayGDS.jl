@@ -103,6 +103,64 @@ function seqClose(f::SeqVarGDSFile)
     return nothing
 end
 
+"""
+    seqUnloadNode(file, node)
+
+Release the memory used by variables that have been read: the data decompressed last,
+and the index of a variable that [`seqGetData`](@ref) keeps, e.g. "annotation/info/@AA"
+for "annotation/info/AA". They are read again when they are needed.
+
+`node` is the name of a variable, a node of the file, or a vector of them. A variable is
+unloaded with its index, and a folder such as "genotype" or "annotation/format/DP" with
+its "data" and "@data".
+
+# Examples
+```jldoctest
+julia> f = seqOpen(seqExampleFileName("gds"));
+
+julia> x = seqGetData(f, "annotation/info/AA");
+
+julia> seqUnloadNode(f, ["annotation/info/AA", "genotype"])
+
+julia> isequal(seqGetData(f, "annotation/info/AA"), x)      # read again
+true
+
+julia> seqClose(f)
+```
+"""
+function seqUnloadNode(f::SeqVarGDSFile, node)
+    paths = String[]
+    for nd in (node isa AbstractVector ? node : [node])
+        n = nd isa AbstractString ? index_gdsn(f, nd) : nd isa AbstractGDSObj ? nd :
+            throw(ArgumentError("`node` should have the names of variables or nodes of the file"))
+        _root(n) === root_gdsn(f) || throw(ArgumentError("'$(name_gdsn(n, true))' is not a node of the file"))
+        path = lstrip(name_gdsn(n, true), '/')
+        if n isa CoreArrayGDS.AbstractGDSFolder
+            exist_gdsn(f, path * "/data") ||
+                throw(ArgumentError("A folder without 'data' cannot be unloaded: '$path'"))
+            path *= "/data"
+        end
+        k = something(findlast('/', path), 0)
+        dir, name = path[1:k], lstrip(path[k+1:end], '@')
+        for p in (dir * name, dir * "@" * name)
+            exist_gdsn(f, p) && push!(paths, p)
+        end
+    end
+    for p in unique!(paths)
+        delete!(f.index, p)
+        p == "position" && (f.position = nothing)
+        unload_gdsn(index_gdsn(f, p))
+    end
+    return nothing
+end
+
+function _root(n::AbstractGDSObj)
+    while n.parent !== nothing
+        n = n.parent
+    end
+    return n
+end
+
 # The functions of CoreArrayGDS for the nodes of a file
 index_gdsn(f::SeqVarGDSFile, args...) = index_gdsn(f.gds, args...)
 ls_gdsn(f::SeqVarGDSFile, args...) = ls_gdsn(f.gds, args...)

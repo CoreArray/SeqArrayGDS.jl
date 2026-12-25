@@ -73,6 +73,7 @@ The names are those of the R package.
 |:--|:--|
 | `seqOpen`, `seqClose` | open and close a file |
 | `seqSummary` | the numbers of samples and variants, and the names of annotations |
+| `seqUnloadNode` | release the memory of variables that have been read |
 | `seqSetFilter`, `seqResetFilter`, `seqGetFilter` | select samples and variants |
 | `seqSetFilterChrom`, `seqSetFilterPos`, `seqSetFilterAnnotID` | select variants by chromosomes, positions and alleles, or IDs |
 | `seqSetFilterCond` | select variants by allele frequencies, allele counts and missing rates |

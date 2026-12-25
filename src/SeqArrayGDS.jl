@@ -16,10 +16,10 @@ module SeqArrayGDS
 
 using CoreArrayGDS
 import Distributed
-import CoreArrayGDS: index_gdsn, ls_gdsn, root_gdsn, exist_gdsn
+import CoreArrayGDS: index_gdsn, ls_gdsn, root_gdsn, exist_gdsn, name_gdsn, unload_gdsn
 
 export SeqVarGDSFile, SeqVarDataList,
-    seqOpen, seqClose, seqExampleFileName, seqSummary,
+    seqOpen, seqClose, seqExampleFileName, seqSummary, seqUnloadNode,
     seqSetFilter, seqResetFilter, seqGetFilter, seqFilterPush, seqFilterPop,
     seqSetFilterChrom, seqSetFilterPos, seqSetFilterAnnotID, seqSetFilterCond,
     seqAlleleFreq, seqAlleleCount, seqMissing, seqGetAF_AC_Missing,

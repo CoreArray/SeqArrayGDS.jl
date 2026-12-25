@@ -11,6 +11,7 @@ seqOpen
 seqClose
 seqSummary
 seqExampleFileName
+seqUnloadNode
 SeqVarGDSFile
 ```
 
